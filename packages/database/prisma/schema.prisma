@@ -1,0 +1,9 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

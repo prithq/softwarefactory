@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@theme {
+  --color-card: white;
+  --color-card-foreground: #18223b;
+  --color-border: #dce2ef;
+}
+body {
+  background:
+    radial-gradient(#dce2ef 1px, transparent 1px) 0 0 / 20px 20px,
+    #f6f8fc;
+}
