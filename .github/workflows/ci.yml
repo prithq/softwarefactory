@@ -11,13 +11,14 @@ jobs:
         with:
           node-version: 24
       - uses: pnpm/action-setup@v4
-      - run: cp .env.example .env
+      - run: cp .env.example .env.demo
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:generate
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: docker compose up -d --wait
+      - run: docker compose --env-file .env.demo up -d --wait
+      - run: pnpm --filter @sf/database exec prisma migrate deploy
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

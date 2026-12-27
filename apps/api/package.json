@@ -5,14 +5,18 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "dev": "node --env-file-if-exists=../../.env --watch --import tsx src/server.ts",
+    "dev": "node --env-file-if-exists=../../.env.demo --watch --import tsx src/server.ts",
     "test": "vitest run",
+    "staff": "node --env-file-if-exists=../../.env.demo --import tsx src/staff.ts",
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "@sf/contracts": "workspace:*",
     "@sf/database": "workspace:*",
     "express": "5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "openai": "^6.49.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

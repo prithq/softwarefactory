@@ -1,9 +1,114 @@
 generator client {
-  provider = "prisma-client"
-  output = "../src/generated"
+  provider            = "prisma-client"
+  output              = "../src/generated"
   importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  CLIENT
+  EMPLOYEE
+  ADMIN
+}
+
+model User {
+  account  Account?
+  id       String    @id
+  name     String
+  role     Role
+  owned    Project[] @relation("owner")
+  assigned Project[] @relation("employee")
+  reviews  Review[]
+}
+
+model Project {
+  id         String   @id @default(uuid())
+  title      String
+  brief      String
+  createdAt  DateTime @default(now())
+  ownerId    String
+  owner      User     @relation("owner", fields: [ownerId], references: [id])
+  employeeId String?
+  employee   User?    @relation("employee", fields: [employeeId], references: [id])
+  runs       Run[]
+  drafts     Draft[]
+}
+
+enum RunStatus {
+  RUNNING
+  FAILED
+  COMPLETED
+}
+
+model Run {
+  id         String     @id @default(uuid())
+  projectId  String
+  project    Project    @relation(fields: [projectId], references: [id])
+  createdAt  DateTime   @default(now())
+  brief      String
+  transcript String
+  adapter    String
+  status     RunStatus  @default(RUNNING)
+  events     RunEvent[]
+  draft      Draft?
+}
+
+model RunEvent {
+  runId     String
+  run       Run      @relation(fields: [runId], references: [id])
+  position  Int
+  createdAt DateTime @default(now())
+  kind      String
+  detail    String
+
+  @@id([runId, position])
+}
+
+model Draft {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id])
+  version   Int
+  runId     String   @unique
+  run       Run      @relation(fields: [runId], references: [id])
+  content   Json
+  createdAt DateTime @default(now())
+  review    Review?
+
+  @@unique([projectId, version])
+}
+
+enum Decision {
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+model Review {
+  draftId    String   @id
+  draft      Draft    @relation(fields: [draftId], references: [id])
+  reviewerId String
+  reviewer   User     @relation(fields: [reviewerId], references: [id])
+  decision   Decision
+  comment    String?
+  createdAt  DateTime @default(now())
+}
+
+model Account {
+  userId       String        @id
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email        String        @unique
+  passwordHash String
+  sessions     AuthSession[]
+}
+
+model AuthSession {
+  tokenHash String   @id
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }

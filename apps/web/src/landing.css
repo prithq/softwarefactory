@@ -1,0 +1,747 @@
+.sf-public {
+  --paper: #f6f8fa;
+  --blue: #1747f5;
+  background: var(--paper);
+  color: #070a12;
+  font:
+    410 16px/1.4 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.035em;
+  padding-top: 8px;
+}
+.sf-public :focus-visible {
+  outline: 3px solid #ffb534;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #111827;
+}
+.sf-public :is(h1, h2, h3, h4) {
+  display: block;
+  margin: 0;
+  font-weight: 380;
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+}
+.sf-public em {
+  font:
+    italic 400 1.13em/0.96 "Instrument Serif",
+    serif;
+  letter-spacing: -0.022em;
+}
+.sf-public h2 {
+  font-size: clamp(36px, 4vw, 62px);
+  text-align: center;
+}
+.sf-public p {
+  white-space: normal;
+}
+.sf-public :is(header, footer, .sf-wordmark, nav, .sf-action, .sf-tag) {
+  display: flex;
+  align-items: center;
+}
+.sf-public header,
+.sf-public footer {
+  justify-content: space-between;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+.sf-wordmark {
+  gap: 0.65em;
+  font-size: clamp(19px, 1.65vw, 26px);
+  letter-spacing: -0.052em;
+  font-weight: 500;
+}
+.sf-wordmark > span {
+  display: grid;
+  place-items: center;
+  width: 1.95em;
+  height: 1.75em;
+  color: white;
+  background: #0b1020;
+  border-radius: 0.35em;
+}
+.sf-wordmark svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.sf-public nav {
+  background: #080c16;
+  color: white;
+  border-radius: 0.65em;
+  padding: 0.38em;
+  font-size: clamp(13px, 1vw, 16px);
+}
+.sf-public nav a {
+  padding: 0.6em 0.9em;
+  margin: 0;
+  border: 0;
+  border-radius: 0.4em;
+  line-height: 1.25;
+}
+.sf-public nav a:hover {
+  background: #293853;
+}
+.sf-public .sf-action {
+  width: fit-content;
+  gap: 0.25em;
+  line-height: 1.2;
+  background: var(--blue);
+  color: white;
+  font-weight: 500;
+  border-radius: 0.4em;
+  padding: 0.75em 1em;
+}
+.sf-public .sf-action svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.sf-public .sf-action:hover {
+  background: #1038c6;
+}
+.sf-hero {
+  margin: 0 8px;
+  border-radius: 2.2vw;
+  overflow: hidden;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(650px, 57vw, 960px);
+  padding: clamp(20px, 2vw, 36px) 4.4vw 4.4vw;
+  background:
+    radial-gradient(
+      ellipse 95% 68% at 1% 108%,
+      #070d25 7%,
+      #0a1c5f 27%,
+      #1640c5 46%,
+      #386fff 58%,
+      #98bfff 76%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 70% 45% at 85% 112%,
+      #5793ff 1%,
+      #94baff 40%,
+      transparent 90%
+    ),
+    #f3f6f9;
+}
+.sf-hero::before {
+  position: absolute;
+  inset: auto 0 0;
+  height: 27%;
+  content: "";
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 65% 95% at 19% 93%,
+    #091c70a8,
+    transparent
+  );
+}
+.sf-intro {
+  margin: clamp(84px, 8vw, 158px) 0 auto;
+}
+.sf-intro h1 {
+  font-size: clamp(56px, 5.9vw, 106px);
+  font-weight: 430;
+  line-height: 1.01;
+  letter-spacing: -0.068em;
+}
+.sf-intro p {
+  margin-top: clamp(20px, 2vw, 34px);
+  max-width: 43ch;
+  text-wrap: balance;
+  font-size: clamp(17px, 1.42vw, 24px);
+  color: #36445a;
+  letter-spacing: -0.025em;
+}
+.sf-folds {
+  position: absolute;
+  z-index: -1;
+  inset: 60% auto 0 0;
+  width: 65%;
+}
+.sf-folds i {
+  position: absolute;
+  inset: 14% 38% 0 0;
+  background: linear-gradient(#ffffff4a, #ffffff02 90%);
+  clip-path: polygon(0 100%, 32% 0, 66% 0, 100% 100%);
+}
+.sf-folds i + i {
+  inset: 0 4% -12% 56%;
+  clip-path: polygon(0 0, 52% 0, 100% 50%, 52% 100%, 0 100%, 46% 50%);
+  background: linear-gradient(122deg, #ffffff9c, #ffffff08);
+}
+.sf-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-top: 70px;
+}
+.sf-bottom ol,
+.sf-bottom li {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  align-items: end;
+  color: white;
+}
+.sf-bottom li {
+  font-size: clamp(34px, 3.75vw, 70px);
+  line-height: 1;
+  font-weight: 370;
+  letter-spacing: -0.055em;
+}
+.sf-bottom small {
+  display: block;
+  color: white;
+  font: 400 max(11px, 0.29em) monospace;
+  margin-bottom: 0.45em;
+  letter-spacing: 0.03em;
+}
+.sf-bottom li svg {
+  width: 0.9em;
+  height: 0.9em;
+  margin: 0 0.65em 0.04em;
+}
+.sf-bottom > div {
+  font-size: clamp(16px, 1.3vw, 21px);
+  line-height: 1.22;
+  margin-right: 1.2vw;
+  max-width: 17ch;
+  text-wrap: balance;
+}
+.sf-bottom .sf-action {
+  margin-top: 1.2em;
+  color: #080b12;
+  background: white;
+  font-size: 0.91em;
+}
+.sf-bottom .sf-action:hover {
+  background: #edf1ff;
+}
+
+.sf-capabilities,
+#process,
+#faq {
+  padding: clamp(84px, 8vw, 146px) 5vw;
+}
+.sf-tag {
+  width: fit-content;
+  margin: 0 auto 22px;
+  gap: 7px;
+  background: white;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.sf-tag svg {
+  color: #273aca;
+  width: 18px;
+  height: 18px;
+}
+.sf-cards {
+  max-width: 1300px;
+  margin: clamp(44px, 5vw, 84px) auto 0;
+  display: grid;
+  gap: clamp(14px, 1.45vw, 24px);
+  grid-template-columns: repeat(3, 1fr);
+}
+.sf-cards article {
+  padding: clamp(19px, 2.15vw, 32px);
+  background: white;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.sf-cards h3,
+.sf-timeline h3 {
+  font-weight: 520;
+  font-size: clamp(19px, 1.65vw, 25px);
+  letter-spacing: -0.045em;
+}
+.sf-cards p,
+.sf-timeline p {
+  text-wrap: pretty;
+  color: #465063;
+  font-size: clamp(15px, 1.14vw, 18px);
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+.sf-art {
+  min-height: clamp(208px, 19vw, 300px);
+  display: grid;
+  place-items: center;
+  flex: 1;
+}
+.sf-inputs {
+  display: grid;
+  grid-template-columns: auto minmax(44px, 80px) auto;
+  grid-template-rows: 62px 62px;
+  align-items: center;
+}
+.sf-inputs span,
+.sf-messages span,
+.sf-inputs b {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: 7px;
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f3f5f8;
+}
+.sf-inputs span:nth-child(2) {
+  grid-row: 2;
+}
+.sf-inputs > svg,
+.sf-inputs b {
+  grid-row: 1 / 3;
+}
+.sf-inputs > svg {
+  grid-column: 2;
+  width: 100%;
+  height: 102px;
+}
+.sf-inputs b,
+.sf-messages span:last-child {
+  background: #273aca;
+  color: white;
+}
+.sf-inputs b {
+  grid-column: 3;
+  padding: 12px;
+}
+.sf-layers {
+  width: min(80%, 230px);
+}
+.sf-messages {
+  width: min(100%, 254px);
+}
+.sf-messages span:first-child {
+  margin-left: auto;
+  border-bottom-right-radius: 2px;
+}
+.sf-messages span:last-child {
+  margin-top: 12px;
+  border-bottom-left-radius: 2px;
+}
+
+#projects {
+  background: #07090f;
+  color: white;
+  padding: clamp(72px, 8vw, 132px) 6vw;
+}
+.sf-showcase {
+  margin: auto;
+  max-width: 1120px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8%;
+}
+.sf-cover {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1.42;
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 80% 150%, #c8ef33, #101521 57%);
+  color: #e2fa4c;
+  padding: 5% 7%;
+  font-size: clamp(52px, 6vw, 92px);
+}
+.sf-cover svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.sf-cover[data-coral="true"] {
+  background: #fff6f1;
+  color: #c72c1c;
+}
+.sf-example h2 {
+  text-align: left;
+  margin: 18px 0;
+  font-size: clamp(34px, 3.4vw, 52px);
+}
+.sf-example small,
+.sf-controls span {
+  font-size: 14px;
+  letter-spacing: 0;
+  color: #a9b7df;
+}
+.sf-example p {
+  font-size: clamp(18px, 1.5vw, 23px);
+  margin-bottom: 10px;
+}
+.sf-example .sf-question {
+  margin-top: 26px;
+  font-size: 16px;
+  color: #c6ccda;
+  letter-spacing: -0.015em;
+}
+.sf-question strong {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+  color: white;
+}
+.sf-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 34px;
+}
+.sf-controls span {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.sf-controls button {
+  padding: 12px;
+  background: white;
+  color: #12172a;
+}
+.sf-controls button:last-child {
+  background: #3248dc;
+  color: white;
+}
+.sf-controls button:hover {
+  filter: brightness(0.84);
+}
+
+.sf-timeline {
+  max-width: 900px;
+  margin: clamp(56px, 6vw, 92px) auto 0;
+  list-style: none;
+  padding: 0;
+}
+.sf-timeline li {
+  display: grid;
+  grid-template-columns: 1fr 18% 1fr;
+  position: relative;
+  margin: 0;
+  min-height: 164px;
+}
+.sf-timeline li::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: -20px;
+  left: 50%;
+  width: 1px;
+  background: #b1badd;
+}
+.sf-timeline li:last-child::before {
+  display: none;
+}
+.sf-node {
+  position: relative;
+  grid-area: 1/2;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: #273aca;
+  color: white;
+  border-radius: 9px;
+  font-size: 18px;
+}
+.sf-timeline li > div {
+  grid-area: 1/1;
+  align-self: start;
+  border-inline: 1px solid #dde1eb;
+  padding: 9px clamp(16px, 2vw, 32px) 0;
+}
+.sf-timeline li:nth-child(even) > div {
+  grid-column: 3;
+}
+.sf-timeline p {
+  margin: 12px 0 24px;
+}
+.sf-pixels {
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: #3248dc;
+  box-shadow:
+    14px -14px #c5cdf4,
+    28px 0 #7583e3,
+    70px 0 #dbe0fa;
+}
+.sf-timeline li:nth-child(even) .sf-pixels {
+  margin-left: auto;
+  transform: scaleX(-1);
+}
+#faq {
+  border-top: 1px solid #dde1eb;
+}
+#faq {
+  max-width: 980px;
+  margin: auto;
+}
+#faq h2 {
+  margin-bottom: 52px;
+}
+#faq details {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid #d6dce3;
+}
+#faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+#faq summary::-webkit-details-marker {
+  display: none;
+}
+#faq details[open] svg {
+  transform: rotate(45deg);
+}
+#faq p {
+  padding-bottom: 26px;
+  color: #465262;
+  font-size: 16px;
+  max-width: 70ch;
+}
+.sf-public footer {
+  margin: 0 4.5vw;
+  padding: 30px 0;
+  border-top: 1px solid #d6dce3;
+  color: #070a12;
+}
+.sf-public footer a:hover,
+.sf-auth a:hover {
+  text-decoration: underline;
+}
+
+.sf-auth {
+  min-height: 100dvh;
+  padding: 30px 5vw 70px;
+  background:
+    radial-gradient(ellipse 80% 50% at 10% 115%, #102c9c, #699dff, transparent),
+    var(--paper);
+}
+.sf-auth .sf-wordmark {
+  font-size: 24px;
+}
+.sf-auth section {
+  max-width: 460px;
+  margin: 6vh auto 0;
+  padding: clamp(22px, 4vw, 40px);
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 10px 55px #10286112;
+}
+.sf-auth h1 {
+  font-size: 44px;
+  margin-bottom: 12px;
+}
+.sf-auth p {
+  color: #424a5f;
+}
+.sf-auth form {
+  margin: 32px 0 22px;
+}
+.sf-auth input:not([type="checkbox"]) {
+  font:
+    400 16px "DM Sans Variable",
+    sans-serif;
+  padding: 12px;
+  margin-bottom: 6px;
+}
+.sf-auth .sf-password {
+  position: relative;
+}
+.sf-password #password {
+  padding-right: 50px;
+}
+.sf-password button {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  color: #253859;
+  background: transparent;
+}
+.sf-auth .sf-action {
+  width: 100%;
+  justify-content: center;
+  margin-top: 24px;
+}
+.sf-auth p a {
+  color: #1741db;
+  font-weight: 550;
+}
+.sf-auth [role="alert"] {
+  color: #922721;
+}
+
+@media (max-width: 950px) {
+  .sf-public nav {
+    font-size: 12px;
+  }
+  .sf-public nav a {
+    padding-inline: 0.68em;
+  }
+  .sf-hero {
+    min-height: 600px;
+  }
+  .sf-intro {
+    margin-top: 80px;
+  }
+  .sf-cards {
+    grid-template-columns: 1fr;
+    max-width: 510px;
+  }
+  .sf-cards article {
+    padding: 28px;
+  }
+  .sf-art {
+    min-height: 230px;
+  }
+  .sf-showcase {
+    gap: 5%;
+  }
+}
+@media (max-width: 720px) {
+  .sf-public header {
+    flex-direction: column;
+    gap: 18px;
+    align-items: flex-start;
+  }
+  .sf-public nav {
+    width: 100%;
+    justify-content: space-between;
+    font-size: clamp(12px, 3.2vw, 15px);
+  }
+  .sf-public nav a {
+    padding: 0.75em 0.48em;
+    white-space: nowrap;
+  }
+  .sf-hero {
+    padding: 22px 4vw 30px;
+    border-radius: 18px;
+    min-height: 620px;
+    background:
+      radial-gradient(
+        ellipse 150% 48% at 10% 105%,
+        #071334 12%,
+        #1941ba 45%,
+        #5f95ff 70%,
+        transparent
+      ),
+      #f3f6f9;
+  }
+  .sf-intro {
+    margin: 48px 0 28px;
+  }
+  .sf-intro h1 {
+    font-size: clamp(34px, 9.45vw, 62px);
+  }
+  .sf-intro p {
+    margin-top: 20px;
+    font-size: 18px;
+    max-width: 34ch;
+  }
+  .sf-bottom {
+    align-items: start;
+    flex-direction: column-reverse;
+    gap: 100px;
+    margin-top: auto;
+  }
+  .sf-bottom > div {
+    font-size: 16px;
+  }
+  .sf-bottom p {
+    display: none;
+  }
+  .sf-bottom .sf-action {
+    margin: 0;
+    font-size: 16px;
+    background: #1747f5;
+    color: white;
+  }
+  .sf-bottom .sf-action:hover {
+    background: #1038c6;
+  }
+  .sf-bottom li {
+    font-size: 7.7vw;
+  }
+  .sf-hero::before {
+    background: linear-gradient(transparent, #061659a6);
+  }
+  .sf-folds {
+    width: 110%;
+    top: 69%;
+  }
+  .sf-capabilities,
+  #projects,
+  #process,
+  #faq {
+    padding: 70px 5vw;
+  }
+  .sf-cards {
+    margin-top: 36px;
+  }
+  .sf-showcase {
+    display: block;
+    max-width: 480px;
+  }
+  .sf-cover {
+    aspect-ratio: 1.8;
+    margin-bottom: 36px;
+  }
+  .sf-timeline li {
+    grid-template-columns: 56px 1fr;
+    padding-bottom: 38px;
+  }
+  .sf-timeline li:last-child {
+    padding-bottom: 0;
+  }
+  .sf-node {
+    grid-area: 1/1;
+    justify-self: start;
+  }
+  .sf-timeline li::before {
+    left: 21px;
+  }
+  .sf-timeline li > div,
+  .sf-timeline li:nth-child(even) > div {
+    grid-column: 2;
+    border: none;
+    padding-inline: 8px;
+  }
+  .sf-timeline li:nth-child(even) .sf-pixels {
+    margin: 0;
+    transform: none;
+  }
+  #faq summary {
+    font-size: 18px;
+  }
+  .sf-public footer .sf-wordmark {
+    font-size: 16px;
+  }
+}
+@media (max-width: 390px) {
+  .sf-public nav svg {
+    display: none;
+  }
+  .sf-public nav a {
+    padding-inline: 0.35em;
+  }
+}

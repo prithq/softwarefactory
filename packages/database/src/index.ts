@@ -9,9 +9,11 @@ export function createDatabase(connectionString: string) {
   });
   const client = new PrismaClient({ adapter });
   return {
+    client,
     async check() {
       await client.$queryRaw`SELECT 1`;
     },
     close: () => client.$disconnect(),
   };
 }
+export type { PrismaClient, Prisma, User } from "./generated/client.js";
