@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createHash, randomBytes } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import express from "express";
@@ -6,29 +7,60 @@ import type { PrismaClient, User } from "@sf/database";
 import { createAccount, credentials, registration } from "./accounts.js";
 import { sendError } from "./errors.js";
 
-const cookieName = "sf_session";
-const lifetime = 7 * 24 * 60 * 60 * 1000;
-const cookieOptions = {
-  httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
-  path: "/api",
-} as const;
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "@better-auth/prisma-adapter";
+import { fromNodeHeaders } from "better-auth/node";
 
+export const person = { id: true, name: true, role: true } as const;
 function digest(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function sessionKey(req: express.Request) {
-  const token = req.headers.cookie?.match(
-    /(?:^|; *)sf_session=([a-f0-9]{64})(?:;|$)/,
-  )?.[1];
-  return digest(token ?? "");
-}
-
-export async function authRoutes(db: PrismaClient, adapter: string) {
+export function authRoutes(db: PrismaClient, adapter: string) {
+  const production = process.env.NODE_ENV === "production";
+  const secret =
+    process.env.BETTER_AUTH_SECRET ||
+    (!production ? randomBytes(32).toString("hex") : undefined);
+  if (
+    !secret ||
+    secret.length < 32 ||
+    (production && !process.env.BETTER_AUTH_URL)
+  )
+    throw new Error("Set BETTER_AUTH_SECRET and BETTER_AUTH_URL");
+  const auth = betterAuth({
+    baseURL: process.env.BETTER_AUTH_URL || "http://127.0.0.1:5173",
+    secret,
+    database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
+    user: {
+      additionalFields: {
+        role: {
+          type: ["CLIENT", "EMPLOYEE", "ADMIN"],
+          input: false,
+          defaultValue: "CLIENT",
+        },
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 6,
+      maxPasswordLength: 256,
+      password: {
+        hash: async (password) => hash(password),
+        verify: async ({ hash, password }) => verify(hash, password),
+      },
+    },
+    session: { expiresIn: 604800, disableSessionRefresh: true },
+    advanced: {
+      cookiePrefix: "sf",
+      defaultCookieAttributes: {
+        path: "/api",
+        sameSite: "lax",
+        httpOnly: true,
+        secure: production,
+      },
+    },
+  });
   const router = express.Router();
-  const fallbackHash = await hash(randomBytes(32));
   const limit = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -59,94 +91,157 @@ export async function authRoutes(db: PrismaClient, adapter: string) {
   });
   router.use(express.json({ limit: "256kb" }));
 
-  async function startSession(
-    req: express.Request,
-    res: express.Response,
-    user: User,
-  ) {
-    const token = randomBytes(32).toString("hex");
-    const expiresAt = new Date(Date.now() + lifetime);
-    await db.$transaction([
-      db.authSession.deleteMany({
-        where: {
-          OR: [
-            { tokenHash: sessionKey(req) },
-            { expiresAt: { lte: new Date() } },
-          ],
-        },
-      }),
-      db.authSession.create({
-        data: { tokenHash: digest(token), accountId: user.id, expiresAt },
-      }),
-    ]);
-    res.cookie(cookieName, token, { ...cookieOptions, expires: expiresAt });
-    res.json({ user });
-  }
-
-  router.post("/auth/signup", limit, async (req, res) => {
-    const data = registration.parse(req.body);
-    let user: User;
-    try {
-      user = await createAccount(db, data, "CLIENT");
-    } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "P2002") {
-        return sendError(
-          res,
-          409,
-          "ACCOUNT_EXISTS",
-          "This email is already registered. Sign in instead.",
-        );
-      }
-      throw error;
-    }
-    await startSession(req, res, user);
-  });
-
-  router.post("/auth/login", limit, async (req, res) => {
-    const { email, password } = credentials.parse(req.body);
-    const account = await db.account.findUnique({
-      where: { email },
-      include: { user: true },
-    });
-    const valid = await verify(account?.passwordHash ?? fallbackHash, password);
-    if (!account || !valid) {
+  async function forward(response: Response, res: express.Response) {
+    if (!response.ok) {
+      const conflict = [409, 422].includes(response.status);
       return sendError(
         res,
-        401,
-        "INVALID_LOGIN",
-        "Incorrect email or password.",
+        conflict ? 409 : 401,
+        "AUTH",
+        conflict
+          ? "Email already registered."
+          : "Check your email and password.",
       );
     }
-    await startSession(req, res, account.user);
-  });
-
-  router.post("/auth/logout", async (req, res) => {
-    await db.authSession.deleteMany({ where: { tokenHash: sessionKey(req) } });
-    res.clearCookie(cookieName, cookieOptions);
+    for (const cookie of response.headers.getSetCookie())
+      res.append("Set-Cookie", cookie);
     res.sendStatus(204);
+  }
+  router.post("/auth/signup", limit, async (req, res) => {
+    const body = registration.parse(req.body);
+    await forward(await auth.api.signUpEmail({ body, asResponse: true }), res);
   });
+  router.post(["/auth/login", "/auth/accept"], limit, async (req, res) => {
+    if (req.path === "/auth/accept") {
+      const { token, ...data } = registration
+        .extend({ token: z.string().length(64) })
+        .parse(req.body);
+      const accepted = await db.$transaction(async (tx) => {
+        const invite = await tx.invitation.deleteMany({
+          where: {
+            tokenHash: digest(token),
+            email: data.email,
+            expiresAt: { gt: new Date() },
+          },
+        });
+        if (!invite.count) return false;
+        await createAccount(tx, data, "EMPLOYEE");
+        return true;
+      });
+      if (!accepted)
+        return sendError(
+          res,
+          400,
+          "INVALID",
+          "Invitation expired or email does not match",
+        );
+      req.body = { email: data.email, password: data.password };
+    }
+    const body = credentials.parse(req.body);
+    if (
+      await db.user.findFirst({ where: { email: body.email, disabled: true } })
+    )
+      return sendError(res, 401, "AUTH", "Check your email and password.");
+    await forward(await auth.api.signInEmail({ body, asResponse: true }), res);
+  });
+  router.post("/auth/logout", async (req, res) =>
+    forward(
+      await auth.api.signOut({
+        headers: fromNodeHeaders(req.headers),
+        asResponse: true,
+      }),
+      res,
+    ),
+  );
 
   router.use(async (req, res, next) => {
-    const session = await db.authSession.findUnique({
-      where: { tokenHash: sessionKey(req), expiresAt: { gt: new Date() } },
-      select: { account: { select: { user: true } } },
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
     });
-    if (!session) return sendError(res, 401, "SESSION", "Please sign in.");
-    res.locals.user = session.account.user;
+    const user =
+      session &&
+      (await db.user.findUnique({
+        where: { id: session.user.id, disabled: false },
+        select: person,
+      }));
+    if (!user) return sendError(res, 401, "SESSION", "Please sign in.");
+    res.locals.user = user;
+    res.locals.sessionId = session!.session.id;
     next();
   });
-
   router.get("/session", async (_req, res) => {
     const user: User = res.locals.user;
-    const employees =
+    const people =
       user.role === "ADMIN"
         ? await db.user.findMany({
-            where: { role: "EMPLOYEE", account: { isNot: null } },
+            where: {
+              OR: [
+                { role: "CLIENT" },
+                { role: "EMPLOYEE", accounts: { some: {} } },
+              ],
+            },
+            select: { ...person, disabled: true, email: true },
             orderBy: { name: "asc" },
           })
         : [];
-    res.json({ user, employees, adapter });
+    res.json({
+      user,
+      adapter,
+      employees: people.filter((p) => p.role === "EMPLOYEE"),
+      clients: people.filter((p) => p.role === "CLIENT"),
+      video: Boolean(process.env.DAILY_API_KEY),
+      voice: Boolean(process.env.OPENAI_API_KEY),
+    });
   });
-
+  router.use("/team", (req, res, next) => {
+    if (res.locals.user.role !== "ADMIN")
+      return sendError(res, 403, "FORBIDDEN", "Admins only");
+    next();
+  });
+  router.post("/team/invite", async (req, res) => {
+    const { email } = credentials.pick({ email: true }).parse(req.body);
+    if (await db.user.findUnique({ where: { email } }))
+      return sendError(res, 409, "EXISTS", "Account already registered");
+    const token = randomBytes(32).toString("hex");
+    const data = {
+      email,
+      tokenHash: digest(token),
+      expiresAt: new Date(Date.now() + 86400000),
+    };
+    await db.invitation.upsert({
+      where: { email },
+      create: data,
+      update: data,
+    });
+    res.json({ token });
+  });
+  router.put("/team/:id", async (req, res) => {
+    const { disabled } = z
+      .strictObject({ disabled: z.boolean() })
+      .parse(req.body);
+    const changed = await db.$transaction(async (tx) => {
+      const result = await tx.user.updateMany({
+        where: { id: req.params.id, role: "EMPLOYEE" },
+        data: { disabled },
+      });
+      if (result.count && disabled) {
+        await tx.session.deleteMany({ where: { userId: req.params.id } });
+        await tx.project.updateMany({
+          where: {
+            employees: { some: { id: req.params.id } },
+            callUntil: { not: null },
+          },
+          data: { callUntil: null },
+        });
+        await tx.user.update({
+          where: { id: req.params.id },
+          data: { assigned: { set: [] } },
+        });
+      }
+      return result.count;
+    });
+    if (!changed) return sendError(res, 404, "MISSING", "Employee unavailable");
+    res.sendStatus(204);
+  });
   return router;
 }

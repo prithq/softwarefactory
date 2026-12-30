@@ -19,7 +19,7 @@ const staffRole = z.enum(["ADMIN", "EMPLOYEE"]).safeParse(role);
 
 if (!input.success || !staffRole.success) {
   throw new Error(
-    "Expected ADMIN or EMPLOYEE, email, name and a 12–256 character password.",
+    "Expected ADMIN or EMPLOYEE, email, name and a 6–256 character password.",
   );
 }
 

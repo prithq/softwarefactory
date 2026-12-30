@@ -1,8 +1,5 @@
 import { authRoutes } from "./auth.js";
 import { projectRoutes } from "./projects.js";
-import { recoverInterruptedRuns } from "./runs.js";
-import { fixture } from "./harness/fixture.js";
-import { openai } from "./harness/openai.js";
 import { z } from "zod";
 import { createDatabase } from "@sf/database";
 import { createApp } from "./app.js";
@@ -19,25 +16,19 @@ if (!env.success) throw new Error("Check DATABASE_URL and PORT");
 
 const db = createDatabase(env.data.DATABASE_URL);
 
-async function setupRoutes() {
-  const adapter = z
-    .enum(["fixture", "openai"])
-    .default("fixture")
-    .parse(process.env.SRS_ADAPTER);
-  const model =
-    adapter === "fixture"
-      ? fixture
-      : openai(
-          z.string().trim().min(1).parse(process.env.OPENAI_API_KEY),
-          process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        );
-  await recoverInterruptedRuns(db.client);
-  const router = await authRoutes(db.client, adapter);
-  router.use(projectRoutes(db.client, adapter, model));
+function setupRoutes() {
+  const adapter =
+    process.env.SRS_ADAPTER === "fixture" && process.env.NODE_ENV === "test"
+      ? "fixture"
+      : process.env.SRS_ADAPTER === "openai" && process.env.OPENAI_API_KEY
+        ? "openai"
+        : "off";
+  const router = authRoutes(db.client, adapter);
+  router.use(projectRoutes(db.client, adapter));
   return router;
 }
 
-const server = createApp(db.check, await setupRoutes()).listen(
+const server = createApp(db.check, setupRoutes()).listen(
   env.data.PORT,
   "127.0.0.1",
   (error) => {

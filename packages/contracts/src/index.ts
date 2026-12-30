@@ -29,7 +29,15 @@ export type Person = {
   name: string;
   role: "ADMIN" | "CLIENT" | "EMPLOYEE";
 };
-export type Session = { user: Person; employees: Person[]; adapter: string };
+export type Member = Person & { disabled: boolean; email: string };
+export type Session = {
+  user: Person;
+  employees: Member[];
+  clients: Member[];
+  adapter: string;
+  voice: boolean;
+  video: boolean;
+};
 export type Review = {
   decision: "APPROVED" | "CHANGES_REQUESTED";
   comment: string | null;
@@ -46,19 +54,31 @@ export type Draft = {
 export type TimelineEvent = { kind: string; detail: string; createdAt: string };
 export type Run = {
   id: string;
-  status: "RUNNING" | "COMPLETED" | "FAILED";
+  status:
+    "QUEUED" | "CANCELLED" | "PAUSED" | "RUNNING" | "COMPLETED" | "FAILED";
   createdAt: string;
   adapter: string;
-  transcript: string;
+  transcript?: string;
+  brief?: string;
   events: TimelineEvent[];
-  draft: { version: number } | null;
+  draft?: { version: number } | null;
 };
 export type Project = {
+  delivery: "AI_ONLY" | "WITH_ENGINEERS" | null;
+  callUntil: string | null;
   id: string;
   title: string;
   brief: string;
   owner: Person;
-  employee: Person | null;
+  employees: Person[];
+  notes: {
+    id: string;
+    kind: "HELP" | "INSTRUCTION" | "REQUIREMENTS";
+    text: string;
+    author: string;
+    resolution: string | null;
+    resolvedBy: string | null;
+  }[];
   drafts: Draft[];
   runs?: Run[];
 };

@@ -2,17 +2,40 @@ import type { PrismaClient } from "@sf/database";
 import { generate, DraftError, type Model, type Log } from "./harness/index.js";
 
 export async function executeRun(db: PrismaClient, id: string, model: Model) {
-  let position = 0;
+  const run = await db.run.findUniqueOrThrow({
+    where: { id },
+    include: { _count: { select: { events: true } } },
+  });
+  let position = run._count.events;
+  const where = { id, status: "RUNNING" as const, attempt: run.attempt };
+  if (run.status !== "RUNNING") return;
+  const abort = new AbortController();
+  const monitor = setInterval(
+    () =>
+      void db.run
+        .count({ where })
+        .then((count) => {
+          if (!count) abort.abort();
+        })
+        .catch(() => abort.abort()),
+    500,
+  );
 
   const log: Log = async (kind, detail) => {
-    await db.runEvent.create({
-      data: { runId: id, position: ++position, kind, detail },
+    await db.run.update({
+      where,
+      data: { events: { create: { position: position + 1, kind, detail } } },
     });
+    position++;
   };
 
   try {
-    const run = await db.run.findUniqueOrThrow({ where: { id } });
-    const content = await generate(run, model, log);
+    const content = await generate(
+      run,
+      (sources, history, signal) =>
+        model(sources, history, AbortSignal.any([signal, abort.signal])),
+      log,
+    );
     await db.$transaction(async (tx) => {
       // Serialize version allocation for simultaneous completions.
       await tx.$queryRaw`SELECT id FROM "Project" WHERE id=${run.projectId} FOR UPDATE`;
@@ -22,7 +45,7 @@ export async function executeRun(db: PrismaClient, id: string, model: Model) {
       });
       const version = (last?.version ?? 0) + 1;
       await tx.run.update({
-        where: { id, status: "RUNNING" },
+        where,
         data: {
           status: "COMPLETED",
           events: {
@@ -37,8 +60,9 @@ export async function executeRun(db: PrismaClient, id: string, model: Model) {
       });
     });
   } catch (error) {
+    if (!(await db.run.count({ where }))) return;
     await db.run.update({
-      where: { id, status: "RUNNING" },
+      where,
       data: {
         status: "FAILED",
         events: {
@@ -53,6 +77,8 @@ export async function executeRun(db: PrismaClient, id: string, model: Model) {
         },
       },
     });
+  } finally {
+    clearInterval(monitor);
   }
 }
 
@@ -64,14 +90,14 @@ export async function recoverInterruptedRuns(db: PrismaClient) {
   });
   for (const run of interrupted) {
     await db.run.update({
-      where: { id: run.id },
+      where: { id: run.id, status: "RUNNING", attempt: run.attempt },
       data: {
         status: "FAILED",
         events: {
           create: {
             position: (run.events[0]?.position ?? 0) + 1,
             kind: "failed",
-            detail: "Server restarted",
+            detail: "Worker restarted",
           },
         },
       },

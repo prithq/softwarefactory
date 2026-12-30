@@ -8,12 +8,15 @@
     "dev": "node --env-file-if-exists=../../.env.demo --watch --import tsx src/server.ts",
     "test": "vitest run",
     "staff": "node --env-file-if-exists=../../.env.demo --import tsx src/staff.ts",
+    "worker": "node --env-file-if-exists=../../.env.demo dist/worker.js",
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@better-auth/prisma-adapter": "^1.7.32",
     "@node-rs/argon2": "^2.2.2",
     "@sf/contracts": "workspace:*",
     "@sf/database": "workspace:*",
+    "better-auth": "^1.7.32",
     "express": "5.3.0",
     "express-rate-limit": "^8.7.6",
     "openai": "^6.49.0",

@@ -14,7 +14,7 @@ test("draft, review, retry and assign a project", async ({ page }) => {
     const output = execFileSync(
       process.execPath,
       [
-        "--env-file=.env.demo",
+        "--env-file-if-exists=.env.demo",
         "apps/api/dist/staff.js",
         role,
         email(name),
@@ -38,7 +38,7 @@ test("draft, review, retry and assign a project", async ({ page }) => {
   expect((await api.get("/api/ready")).status()).toBe(200);
   staff("ava", "ADMIN");
   staff("jo", "EMPLOYEE");
-  const sam = staff("sam", "EMPLOYEE");
+  staff("sam", "EMPLOYEE");
   await api.post("/api/auth/signup", {
     data: { name: "Leo", email: email("leo"), password },
   });
@@ -62,12 +62,12 @@ test("draft, review, retry and assign a project", async ({ page }) => {
     page.getByRole("button", { name: "Generate SRS" }).click();
 
   await switchTo("ava");
-  await expect(page.getByLabel("Assigned employee")).toHaveValue("");
+  await expect(page.getByText("Assigned employees · Unassigned")).toBeVisible();
   await page.getByLabel("Discovery transcript").fill(transcript);
   await generate();
   await expect(page.getByText("Fixture output")).toBeVisible();
   const first = await read();
-  expect(first.employee).toBeNull();
+  expect(first.employees).toEqual([]);
   expect(
     first.runs[0].events.map((event: { kind: string }) => event.kind),
   ).toEqual([
@@ -94,7 +94,7 @@ test("draft, review, retry and assign a project", async ({ page }) => {
   expect((await approve()).status()).toBe(404);
 
   await switchTo("maya");
-  expect((await read()).runs).toBeUndefined();
+  expect((await read()).runs[0].transcript).toBeUndefined();
   await page.getByRole("button", { name: "Approve version" }).click();
   await expect(page.locator("blockquote")).toContainText("Approved");
   expect((await approve()).status()).toBe(409);
@@ -115,8 +115,9 @@ test("draft, review, retry and assign a project", async ({ page }) => {
   );
 
   await switchTo("ava");
-  await page.getByLabel("Assigned employee").selectOption(sam);
-  await expect(page.getByLabel("Assigned employee")).toHaveValue(sam);
+  await page.getByText("Assigned employees · Unassigned").click();
+  await page.getByLabel(email("sam")).click();
+  await expect(page.getByText(/Assigned employees · sam/)).toBeVisible();
   await switchTo("sam");
   await expect(page.getByText(/Saved version 2/)).toBeVisible();
   await page

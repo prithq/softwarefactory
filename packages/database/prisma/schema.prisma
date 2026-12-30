@@ -15,29 +15,46 @@ enum Role {
 }
 
 model User {
-  account  Account?
-  id       String    @id
-  name     String
-  role     Role
-  owned    Project[] @relation("owner")
-  assigned Project[] @relation("employee")
-  reviews  Review[]
+  disabled      Boolean   @default(false)
+  accounts      Account[]
+  sessions      Session[]
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  id            String    @id
+  name          String
+  role          Role      @default(CLIENT)
+  owned         Project[] @relation("owner")
+  assigned      Project[] @relation("employee")
+  reviews       Review[]
+}
+
+enum Delivery {
+  AI_ONLY
+  WITH_ENGINEERS
 }
 
 model Project {
-  id         String   @id @default(uuid())
-  title      String
-  brief      String
-  createdAt  DateTime @default(now())
-  ownerId    String
-  owner      User     @relation("owner", fields: [ownerId], references: [id])
-  employeeId String?
-  employee   User?    @relation("employee", fields: [employeeId], references: [id])
-  runs       Run[]
-  drafts     Draft[]
+  delivery  Delivery?
+  callUntil DateTime?
+  id        String        @id @default(uuid())
+  title     String
+  brief     String
+  createdAt DateTime      @default(now())
+  ownerId   String
+  owner     User          @relation("owner", fields: [ownerId], references: [id])
+  employees User[]        @relation("employee")
+  notes     ProjectNote[]
+  runs      Run[]
+  drafts    Draft[]
 }
 
 enum RunStatus {
+  QUEUED
+  PAUSED
+  CANCELLED
   RUNNING
   FAILED
   COMPLETED
@@ -51,7 +68,8 @@ model Run {
   brief      String
   transcript String
   adapter    String
-  status     RunStatus  @default(RUNNING)
+  status     RunStatus  @default(QUEUED)
+  attempt    Int        @default(0)
   events     RunEvent[]
   draft      Draft?
 }
@@ -97,18 +115,72 @@ model Review {
 }
 
 model Account {
-  userId       String        @id
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  email        String        @unique
-  passwordHash String
-  sessions     AuthSession[]
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
 }
 
-model AuthSession {
-  tokenHash String   @id
-  accountId String
-  account   Account  @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+model Session {
+  id        String   @id
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([expiresAt])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Invitation {
+  tokenHash String   @id
+  email     String   @unique
+  expiresAt DateTime
+}
+
+enum NoteKind {
+  HELP
+  INSTRUCTION
+  REQUIREMENTS
+}
+
+model ProjectNote {
+  id         String   @id @default(uuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id])
+  kind       NoteKind
+  text       String
+  author     String
+  createdAt  DateTime @default(now())
+  resolution String?
+  resolvedBy String?
+
+  @@index([projectId, createdAt])
 }

@@ -1,13 +1,16 @@
+import { useLocation } from "react-router";
 import { useState } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import type { Person } from "@sf/contracts";
+
 import { Wordmark } from "./Landing";
 import { request } from "./api";
 
 export function Auth({ signup = false }: { signup?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { state, hash } = useLocation();
+  const invite = signup && hash.startsWith("#invite=") ? hash.slice(8) : "";
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,13 +28,14 @@ export function Auth({ signup = false }: { signup?: boolean }) {
     setError("");
     try {
       const data = Object.fromEntries(new FormData(form));
-      const { user } = await request<{ user: Person }>(
-        signup ? "/auth/signup" : "/auth/login",
-        data,
+      await request<void>(
+        invite ? "/auth/accept" : signup ? "/auth/signup" : "/auth/login",
+        invite ? { ...data, token: invite } : data,
       );
-      const staff = user.role !== "CLIENT";
-      navigate(staff && destination === "/new" ? "/dashboard" : destination, {
+
+      navigate(destination, {
         replace: true,
+        state,
       });
     } catch (error) {
       setError(error instanceof Error ? error.message : "Please try again.");
@@ -60,7 +64,9 @@ export function Auth({ signup = false }: { signup?: boolean }) {
         </h1>
         <p>
           {signup
-            ? "Create a client account to start your project."
+            ? invite
+              ? "Accept your employee invitation with the invited email."
+              : "Create a client account to start your project."
             : "Sign in to your Software Factory workspace."}
         </p>
         <form
@@ -99,7 +105,7 @@ export function Auth({ signup = false }: { signup?: boolean }) {
               name="password"
               required
               autoComplete={signup ? "new-password" : "current-password"}
-              minLength={signup ? 12 : 1}
+              minLength={signup ? 6 : 1}
               maxLength={256}
             />
             <button
@@ -110,7 +116,7 @@ export function Auth({ signup = false }: { signup?: boolean }) {
               {visible ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-          {signup && <small>Use at least 12 characters.</small>}
+          {signup && <small>Use at least 6 characters.</small>}
           {error && <p role="alert">{error}</p>}
           <button className="sf-action" disabled={busy}>
             {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}{" "}
@@ -119,7 +125,9 @@ export function Auth({ signup = false }: { signup?: boolean }) {
         </form>
         <p>
           {signup ? "Already have an account?" : "New to Software Factory?"}{" "}
-          <Link to={alternate}>{signup ? "Sign in" : "Create account"}</Link>
+          <Link to={alternate} state={state}>
+            {signup ? "Sign in" : "Create account"}
+          </Link>
         </p>
       </section>
     </main>
